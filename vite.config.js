@@ -31,11 +31,22 @@ function prerenderPlugin() {
         })
         const { render } = await import(pathToFileURL(path.join(serverOutput, 'entry-server.mjs')).href)
         const year = new Date().getFullYear()
-        const indexPath = path.resolve(config.root, config.build.outDir, 'index.html')
+        const outputDir = path.resolve(config.root, config.build.outDir)
+        const indexPath = path.join(outputDir, 'index.html')
         const template = await readFile(indexPath, 'utf8')
         const placeholder = '<div id="root"></div>'
         if (!template.includes(placeholder)) throw new Error('Could not find the root element to prerender.')
-        await writeFile(indexPath, template.replace(placeholder, `<div id="root" data-build-year="${year}">${render(year)}</div>`))
+
+        // This single-page site can render directly from the HTML without a separate CSS request.
+        const stylesheet = template.match(/<link rel="stylesheet" crossorigin href="([^"]+\.css)">/)
+        let html = template.replace(placeholder, () => `<div id="root" data-build-year="${year}">${render(year)}</div>`)
+        if (stylesheet && stylesheet[1].startsWith(config.base)) {
+          const cssPath = path.join(outputDir, stylesheet[1].slice(config.base.length))
+          const css = await readFile(cssPath, 'utf8')
+          html = html.replace(stylesheet[0], () => `<style>${css}</style>`)
+        }
+
+        await writeFile(indexPath, html)
         console.log('Prerendered portfolio content into index.html.')
       } finally {
         const cachePath = await realpath(cacheRoot)

@@ -12,7 +12,7 @@ export const profile = {
   linkedin: 'https://www.linkedin.com/in/prakash-palsaniya',
   resume: '/Prakash-Palsaniya-Resume.pdf',
   avatar: '/avatar.webp',
-  navbarAvatar: '/images/navbar-avatar.webp',
+  navbarAvatar: '/images/navbar-avatar-128.webp',
   headline: 'Final-year IT student · Backend & AI engineer building AI-native apps, RAG pipelines and scalable backends.',
   bio: `I'm a final-year IT student who spends most of my time building backend systems and AI-native applications. I like working with APIs, databases, caching and message queues, and lately I've been building with LLM APIs, RAG pipelines and agentic workflows. I care about writing clean code that other people can actually read and maintain.`,
   education: {

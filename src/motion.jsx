@@ -41,16 +41,15 @@ export const useMotion = () => useContext(MotionContext)
 
 export function MotionToggle() {
   const { enabled, reduced, toggle } = useMotion()
-  return <button className="motion-toggle" type="button" onClick={toggle} disabled={reduced}
-    aria-label="Pause animations" aria-pressed={!enabled}
+  return <button className="motion-toggle" type="button" role="switch" aria-checked={enabled} onClick={toggle} disabled={reduced}
     title={reduced ? 'Motion is reduced by your device settings' : enabled ? 'Pause decorative animations' : 'Resume decorative animations'}>
     <span className="motion-bars" aria-hidden="true"><i /><i /><i /><i /></span>
-    <span>Motion {enabled ? 'on' : 'off'}</span>
+    <span>Motion</span><span className="motion-state" aria-hidden="true">{enabled ? 'On' : 'Off'}</span>
   </button>
 }
 
 // Content is visible in server-rendered HTML. Only the mounted observer opts it into a reveal.
-export function Reveal({ as: Tag = 'div', children, delay = 0, className = '', style, ...props }) {
+export function Reveal({ as: Tag = 'div', children, className = '', ...props }) {
   const ref = useRef(null)
   const revealed = useRef(false)
   const { enabled } = useMotion()
@@ -73,19 +72,7 @@ export function Reveal({ as: Tag = 'div', children, delay = 0, className = '', s
     return () => observer.disconnect()
   }, [enabled])
 
-  return <Tag ref={ref} className={'reveal ' + className} style={{ '--reveal-delay': delay + 'ms', ...style }} {...props}>{children}</Tag>
-}
-
-export function MotionRegion({ children, className = '', ...props }) {
-  const ref = useRef(null)
-  useEffect(() => {
-    const element = ref.current
-    if (!('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(([entry]) => { element.dataset.inView = String(entry.isIntersecting) })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-  return <div ref={ref} className={'motion-region ' + className} {...props}>{children}</div>
+  return <Tag ref={ref} className={'reveal ' + className} {...props}>{children}</Tag>
 }
 
 // Keep the hit area still; transform only the layers inside it. Work is coalesced into one frame.
@@ -139,54 +126,4 @@ export function usePointerLight(ref) {
       pointer.removeEventListener('change', reset)
     }
   }, [enabled, ref])
-}
-
-export function MagneticLink({ children, className = '', ...props }) {
-  const ref = useRef(null)
-  usePointerLight(ref)
-  return <a ref={ref} className={'magnetic-button ' + className} {...props}><span className="button-content">{children}</span></a>
-}
-
-export function AnimatedNumber({ value, decimals = 0, pad = 0, suffix = '' }) {
-  const ref = useRef(null)
-  const completed = useRef(false)
-  const { enabled } = useMotion()
-  const finalValue = value.toFixed(decimals).padStart(pad, '0') + suffix
-
-  useEffect(() => {
-    const element = ref.current
-    let frame = null
-    const finish = () => { element.textContent = finalValue }
-    if (!enabled || completed.current || !('IntersectionObserver' in window)) { finish(); return }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
-      completed.current = true
-      const start = performance.now()
-      const animate = now => {
-        const progress = Math.min((now - start) / 1300, 1)
-        const eased = 1 - Math.pow(1 - progress, 4)
-        element.textContent = (value * eased).toFixed(decimals).padStart(pad, '0') + suffix
-        if (progress < 1 && !document.hidden) frame = requestAnimationFrame(animate)
-        else finish()
-      }
-      frame = requestAnimationFrame(animate)
-    }, { threshold: 0.5 })
-    observer.observe(element)
-    return () => { observer.disconnect(); if (frame !== null) cancelAnimationFrame(frame); finish() }
-  }, [enabled, value, decimals, pad, suffix, finalValue])
-
-  return <strong className="metric-number"><span className="sr-only">{finalValue}</span><span ref={ref} aria-hidden="true">{finalValue}</span></strong>
-}
-
-export function TechRibbon() {
-  const tools = ['Node.js', 'LangGraph', 'PostgreSQL', 'Redis', 'AWS', 'RabbitMQ']
-  return <MotionRegion className="tech-ribbon" aria-label={'Tools I build with: ' + tools.join(', ')}>
-    <div className="tech-ribbon-inner section-wrap">
-      <span className="ribbon-label">IDEAS INTO<br /><b>WORKING SYSTEMS</b></span>
-      <div className="ribbon-window" aria-hidden="true"><div className="ribbon-track">
-        {[0, 1].map(copy => <div className="ribbon-group" key={copy}>{tools.map(tool => <span key={tool}><i />{tool}</span>)}</div>)}
-      </div></div>
-    </div>
-  </MotionRegion>
 }
